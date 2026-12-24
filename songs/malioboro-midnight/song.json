@@ -1,0 +1,28 @@
+{
+  "title": "Malioboro Midnight",
+  "artist": "Jepit contributors",
+  "bpm": 124,
+  "offset": 0,
+  "previewStart": 23.2,
+  "audio": "audio.mp3",
+  "license": "CC0-1.0",
+  "source": "tools/composer/songs/malioboro-midnight.ts",
+  "attribution": "Original composition for this project.",
+  "charts": [
+    {
+      "difficulty": "easy",
+      "file": "easy.chart",
+      "charter": "Jepit contributors"
+    },
+    {
+      "difficulty": "normal",
+      "file": "normal.chart",
+      "charter": "Jepit contributors"
+    },
+    {
+      "difficulty": "hard",
+      "file": "hard.chart",
+      "charter": "Jepit contributors"
+    }
+  ]
+}
