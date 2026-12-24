@@ -14,13 +14,15 @@ import { controlsFor } from '../input/controls.ts';
 import { KeyboardInput } from '../input/keyboardInput.ts';
 import { useStore } from '../storage/persisted.ts';
 import { inputOffset, settingsStore } from '../storage/settings.ts';
+import { takeSnapshot } from '../vision/snapshot.ts';
 
 interface GameScreenProps {
   selection: Selection;
   /** The game plays itself. */
   demo: boolean;
   onExit(): void;
-  onFinish(result: Result): void;
+  /** The photo is the last camera picture of the song. Null when playing without a camera. */
+  onFinish(result: Result, photo: HTMLCanvasElement | null): void;
 }
 
 interface Hud {
@@ -48,6 +50,8 @@ export function GameScreen({
   const [handsSeen, setHandsSeen] = useState(false);
   const [paused, setPaused] = useState(false);
   const [hud, setHud] = useState(EMPTY_HUD);
+  /** Seconds until the photo is taken, once the last note has been played. */
+  const [countdown, setCountdown] = useState<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sessionRef = useRef<GameSession | null>(null);
   const onFinishRef = useRef(onFinish);
@@ -101,7 +105,7 @@ export function GameScreen({
           count: count + 1,
         }));
       },
-      onFinish: (score) => onFinishRef.current(score.result()),
+      onFinish: (score) => onFinishRef.current(score.result(), takeSnapshot(videoRef.current)),
     });
     sessionRef.current = session;
     session.start();
@@ -109,6 +113,8 @@ export function GameScreen({
     let frame = requestAnimationFrame(function draw(now) {
       frame = requestAnimationFrame(draw);
       const songTime = session.tick(now);
+      const outro = session.outroLeft(songTime);
+      setCountdown(outro === null ? null : Math.ceil(outro));
       renderer.draw({ now, songTime, judge: session.judge, heldLanes: session.heldLanes });
     });
     return () => {
@@ -160,7 +166,13 @@ export function GameScreen({
 
       <div className="stage">
         <canvas ref={canvasRef} aria-label="Note track" role="img" />
-        {hud.judgement && !paused && (
+        {usesHands && !paused && countdown !== null && countdown > 0 && (
+          <div className="photo-countdown" role="status">
+            <p>Pose for your photo!</p>
+            <span key={countdown}>{countdown}</span>
+          </div>
+        )}
+        {hud.judgement && !paused && countdown === null && (
           <div className="hud" key={hud.count}>
             {hud.combo >= 5 && <span className="combo">{hud.combo}</span>}
             <span className={`judgement ${hud.judgement}`}>{hud.judgement}</span>

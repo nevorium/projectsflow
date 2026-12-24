@@ -23,6 +23,9 @@ tile for every finger, or switch it off:
 
 Hand tracking runs on your own device. Video is never uploaded.
 
+After a song played with your hands, the camera takes a photo and puts it on a card with your grade
+and combo. Save it or share it; the game itself never sends it anywhere.
+
 ## Run it
 
 Needs [Node.js](https://nodejs.org) 22.18 or newer.
@@ -49,7 +52,7 @@ First time playing with your hands? Open **Setup**, check that each finger light
 | `npm run songs:render`         | Rebuild the audio of the built-in songs (needs ffmpeg)     |
 
 `npm run build` writes a static site to `dist/`. It uses relative URLs, so any static host with
-https works, including a sub-path such as GitHub Pages.
+https works, including a sub-path such as GitHub Pages. `vercel.json` holds the settings for Vercel.
 
 ## Contribute
 
