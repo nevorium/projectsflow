@@ -1,6 +1,7 @@
 import type { Note, Timing } from '../core/chart.ts';
 import type { Judge, JudgeEvent } from '../core/judge.ts';
 import { LANE_INFO, type Lane } from '../core/lanes.ts';
+import type { Controls } from '../input/controls.ts';
 
 const COLORS = {
   track: '#14173f',
@@ -9,7 +10,6 @@ const COLORS = {
   beatLine: '#262b66',
   barLine: '#3d449a',
   receptor: '#8f96e6',
-  label: '#e9eaff',
   ink: '#14173f',
   missed: '#4b4f7a',
 };
@@ -26,9 +26,8 @@ const FONT = '"Plus Jakarta Sans Variable", sans-serif';
 
 interface HighwayOptions {
   timing: Timing;
-  laneOrder: readonly Lane[];
+  controls: Controls;
   approachTime: number;
-  showKeys: boolean;
 }
 
 export interface HighwayState {
@@ -120,14 +119,14 @@ export class HighwayRenderer {
 
   /** Left and right edge of a lane, inset by `padding` lane widths. */
   private laneEdges(lane: Lane, padding = 0): [number, number] {
-    const { laneOrder } = this.options;
+    const laneOrder = this.options.controls.order;
     const column = laneOrder.indexOf(lane);
     return [(column + padding) / laneOrder.length, (column + 1 - padding) / laneOrder.length];
   }
 
   private drawTrack(songTime: number): void {
     const { context } = this;
-    const { timing, approachTime, laneOrder } = this.options;
+    const { timing, approachTime, controls } = this.options;
     this.quad(0, 1, -RUN_OUT, 1);
     context.fillStyle = COLORS.track;
     context.fill();
@@ -144,8 +143,9 @@ export class HighwayRenderer {
 
     context.lineWidth = 1;
     context.strokeStyle = COLORS.laneLine;
-    for (let column = 1; column < laneOrder.length; column++) {
-      this.line(column / laneOrder.length, -RUN_OUT, column / laneOrder.length, 1);
+    for (let column = 1; column < controls.order.length; column++) {
+      const u = column / controls.order.length;
+      this.line(u, -RUN_OUT, u, 1);
     }
     context.lineWidth = 3;
     context.strokeStyle = COLORS.trackEdge;
@@ -155,7 +155,7 @@ export class HighwayRenderer {
 
   private drawReceptors(heldLanes: ReadonlySet<Lane>): void {
     const { context } = this;
-    for (const lane of this.options.laneOrder) {
+    for (const lane of this.options.controls.order) {
       const { color } = LANE_INFO[lane];
       const held = heldLanes.has(lane);
       if (held) {
@@ -178,16 +178,14 @@ export class HighwayRenderer {
     context.textAlign = 'center';
     context.textBaseline = 'top';
     context.font = `700 ${size}px ${FONT}`;
-    for (const lane of this.options.laneOrder) {
-      const { color, finger, keyLabel } = LANE_INFO[lane];
+    for (const lane of this.options.controls.order) {
       const [left, right] = this.laneEdges(lane);
       const [x, y] = this.project((left + right) / 2, -RUN_OUT);
-      context.fillStyle = color;
-      context.fillText(finger, x, y + 10);
-      if (this.options.showKeys) {
-        context.fillStyle = COLORS.label;
-        context.fillText(keyLabel, x, y + 14 + size);
-      }
+      const maxWidth = this.project(right, -RUN_OUT)[0] - this.project(left, -RUN_OUT)[0] - 8;
+      context.fillStyle = LANE_INFO[lane].color;
+      this.options.controls.labels[lane].forEach((line, index) => {
+        context.fillText(line, x, y + 10 + index * (size + 4), maxWidth);
+      });
     }
   }
 
@@ -227,7 +225,7 @@ export class HighwayRenderer {
     context.strokeStyle = color;
     context.stroke();
 
-    // One pip per finger, counted from the index, so lanes do not rely on colour alone.
+    // Lane 1 has one pip, lane 2 has two and so on, so lanes do not rely on colour alone.
     const pips = lane + 1;
     const centre = (edges[0] + edges[1]) / 2;
     const [left] = this.project(edges[0], depth);

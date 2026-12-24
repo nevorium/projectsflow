@@ -23,8 +23,8 @@ drawn every frame without it.
 ## From a pinch to a score
 
 ```
-camera frame -> handWorker -> HandInput / PinchDetector -> GameSession -> Judge -> ScoreKeeper
- time stamp     21 points     press, lane, time            song time
+camera frame -> handWorker -> PinchDetector -> HandInput -> GameSession -> Judge -> ScoreKeeper
+ time stamp     21 points     finger, time     lane, time   song time
 ```
 
 1. `HandTracker` copies each video frame to a worker together with the time it was **captured**. If
@@ -32,8 +32,11 @@ camera frame -> handWorker -> HandInput / PinchDetector -> GameSession -> Judge 
 2. `PinchDetector` measures thumb-to-fingertip distance as a fraction of palm length, so it does not
    matter how far away the hand is. A pinch starts below one threshold and ends above a higher one.
    The exact moment is interpolated between the two frames around it.
-3. `GameSession` converts that moment to song time and subtracts the calibrated offset.
-4. `Judge` compares it with the chart.
+3. `HandInput` follows up to two hands from frame to frame, with one detector each, and looks up which
+   lane the finger hits in the player's `HandLayout`. The model sometimes confuses left and right for
+   a frame, so a hand only changes side after several frames agree.
+4. `GameSession` converts that moment to song time and subtracts the calibrated offset.
+5. `Judge` compares it with the chart.
 
 ## Why the timing works
 
@@ -52,7 +55,9 @@ time an event _arrives_, only the time it _happened_:
 - **A new controller** (MIDI, gamepad, another gesture): implement `InputSource` and create it in
   `GameScreen`.
 - **Hit windows and scoring:** constants at the top of `core/judge.ts` and `core/score.ts`.
-- **Finger names, colours, keys:** `core/lanes.ts`. The CSS copies of the colours are in
+- **Finger layouts:** `core/handLayout.ts`. A new two-hand preset is one entry in `TWO_HAND_PRESETS`
+  and one label in `FingerLayoutEditor`.
+- **Lane colours and keys:** `core/lanes.ts`. The CSS copies of the colours are in
   `styles/base.css`.
 - **Another tracking model:** replace `handWorker.ts`. Anything that produces the points in
   `landmarks.ts` will do.

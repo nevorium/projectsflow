@@ -1,12 +1,14 @@
 import type { Selection } from '../App.tsx';
+import { InputModePicker } from '../components/InputModePicker.tsx';
 import { Kawung } from '../components/Kawung.tsx';
 import { Segmented } from '../components/Segmented.tsx';
-import { LANE_INFO, LANES } from '../core/lanes.ts';
+import { LANE_INFO } from '../core/lanes.ts';
+import { controlsFor } from '../input/controls.ts';
 import type { Song } from '../songs/catalog.ts';
 import type { Difficulty } from '../songs/songSchema.ts';
 import { bestScoreStore, scoreKey } from '../storage/bestScores.ts';
 import { useStore } from '../storage/persisted.ts';
-import { type InputMode, settingsStore } from '../storage/settings.ts';
+import { settingsStore } from '../storage/settings.ts';
 import { usePreview } from './usePreview.ts';
 
 interface HomeScreenProps {
@@ -23,17 +25,9 @@ const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   hard: 'Hard',
 };
 
-const INPUT_MODES: readonly { value: InputMode; label: string; detail: string }[] = [
-  { value: 'hands', label: 'Hands', detail: 'Webcam' },
-  {
-    value: 'keyboard',
-    label: 'Keyboard',
-    detail: LANES.map((l) => LANE_INFO[l].keyLabel).join(' '),
-  },
-];
-
 export function HomeScreen({ songs, selection, onSelect, onPlay, onSetup }: HomeScreenProps) {
   const settings = useStore(settingsStore);
+  const controls = controlsFor(settings);
   const best = useStore(bestScoreStore);
   const preview = usePreview(settings.volume * 0.7);
   const { song, chart } = selection;
@@ -43,10 +37,10 @@ export function HomeScreen({ songs, selection, onSelect, onPlay, onSetup }: Home
       <header className="home-intro">
         <h1>Jepit</h1>
         <p>Pinch your thumb to a finger, on the beat, in front of your webcam.</p>
-        <ul className="finger-legend" aria-label="Finger colours">
-          {LANES.map((lane) => (
+        <ul className="finger-legend" aria-label="What hits each tile, left to right">
+          {controls.order.map((lane) => (
             <li key={lane} style={{ background: LANE_INFO[lane].color }}>
-              {LANE_INFO[lane].finger}
+              {controls.labels[lane].join(', ') || 'Nothing'}
             </li>
           ))}
         </ul>
@@ -89,12 +83,7 @@ export function HomeScreen({ songs, selection, onSelect, onPlay, onSetup }: Home
           })}
           onChange={(difficulty) => onSelect(song, difficulty)}
         />
-        <Segmented
-          label="Play with"
-          value={settings.inputMode}
-          options={INPUT_MODES}
-          onChange={(inputMode) => settingsStore.update({ inputMode })}
-        />
+        <InputModePicker />
         <div className="actions">
           <button type="button" className="button primary" onClick={() => onPlay(false)}>
             Play

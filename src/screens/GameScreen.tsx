@@ -4,12 +4,13 @@ import { getAudioContext, loadAudio } from '../audio/audioContext.ts';
 import { SongPlayer } from '../audio/songPlayer.ts';
 import { HandView } from '../components/HandView.tsx';
 import { useHandCamera } from '../components/useHandCamera.ts';
+import { useHandInput } from '../components/useHandInput.ts';
+import { isIdle } from '../core/handLayout.ts';
 import type { JudgeEvent, Judgement } from '../core/judge.ts';
-import { laneOrder } from '../core/lanes.ts';
 import type { Result, ScoreKeeper } from '../core/score.ts';
 import { GameSession } from '../game/gameSession.ts';
 import { HighwayRenderer } from '../game/highwayRenderer.ts';
-import { HandInput } from '../input/handInput.ts';
+import { controlsFor } from '../input/controls.ts';
 import { KeyboardInput } from '../input/keyboardInput.ts';
 import { useStore } from '../storage/persisted.ts';
 import { inputOffset, settingsStore } from '../storage/settings.ts';
@@ -40,11 +41,11 @@ export function GameScreen({
   onFinish,
 }: GameScreenProps) {
   const settings = useStore(settingsStore);
-  const usesHands = settings.inputMode === 'hands' && !demo;
+  const usesHands = settings.inputMode !== 'keyboard' && !demo;
   const { camera, videoRef, retry } = useHandCamera(usesHands);
   const [audio, setAudio] = useState<AudioBuffer | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [handSeen, setHandSeen] = useState(false);
+  const [handsSeen, setHandsSeen] = useState(false);
   const [paused, setPaused] = useState(false);
   const [hud, setHud] = useState(EMPTY_HUD);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -53,7 +54,10 @@ export function GameScreen({
   onFinishRef.current = onFinish;
 
   const tracker = camera.status === 'ready' ? camera.tracker : null;
-  const ready = audio !== null && (!usesHands || (tracker !== null && handSeen));
+  const twoHands = settings.inputMode === 'twoHands';
+  const { handInput, layout } = useHandInput(tracker, settings);
+  const bothNeeded = twoHands && !isIdle(layout.left) && !isIdle(layout.right);
+  const ready = audio !== null && (!usesHands || (handInput !== null && handsSeen));
 
   useEffect(() => {
     let current = true;
@@ -66,24 +70,22 @@ export function GameScreen({
   }, [song]);
 
   useEffect(() => {
-    if (!tracker || handSeen) return;
-    return tracker.subscribe(({ hands }) => {
-      if (hands.length > 0) setHandSeen(true);
+    if (!handInput || handsSeen) return;
+    return handInput.watch(({ hands }) => {
+      if (hands.length >= (bothNeeded ? 2 : 1)) setHandsSeen(true);
     });
-  }, [tracker, handSeen]);
+  }, [handInput, handsSeen, bothNeeded]);
 
   // Settings cannot change during a song, so a session is built once everything is ready.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   useEffect(() => {
     if (!ready || !audio || !canvasRef.current) return;
-    const { mainHand, approachTime, pinchDistance, volume, inputMode } = settings;
+    const { approachTime, volume, inputMode } = settings;
     const renderer = new HighwayRenderer(canvasRef.current, {
       timing: song,
-      laneOrder: laneOrder(mainHand),
+      controls: controlsFor(settings),
       approachTime,
-      showKeys: inputMode === 'keyboard' && !demo,
     });
-    const handInput = tracker && new HandInput(tracker, pinchDistance);
     const session = new GameSession({
       player: new SongPlayer(getAudioContext(), audio, volume),
       notes: chart.notes,
@@ -137,6 +139,10 @@ export function GameScreen({
     };
   }, [ready, pause]);
 
+  const raiseHands = bothNeeded
+    ? 'Hold both hands up, palms to the camera'
+    : 'Hold one hand up, palm to the camera';
+
   return (
     <main className={usesHands ? 'game with-camera' : 'game'}>
       <header className="game-bar">
@@ -185,7 +191,7 @@ export function GameScreen({
                 </button>
               </>
             ) : (
-              <p>{tracker ? 'Hold one hand up, palm to the camera' : 'Getting ready…'}</p>
+              <p>{handInput ? raiseHands : 'Getting ready…'}</p>
             )}
           </div>
         )}
@@ -207,7 +213,9 @@ export function GameScreen({
         <HandView
           camera={camera}
           videoRef={videoRef}
-          pinchDistance={settings.pinchDistance}
+          input={handInput}
+          layout={layout}
+          showSides={twoHands}
           onRetry={retry}
         />
       )}

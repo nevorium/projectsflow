@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Note, parseChart } from '../src/core/chart.ts';
+import { type HandLayout, TWO_HAND_PRESETS } from '../src/core/handLayout.ts';
+import type { Lane } from '../src/core/lanes.ts';
 import { songSchema } from '../src/songs/songSchema.ts';
 
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
@@ -61,6 +63,17 @@ export function lintNotes(notes: readonly Note[]): string[] {
     if (sounding.length > MAX_SIMULTANEOUS) {
       problems.push(`more than two fingers needed ${at(note)}`);
     }
+    const partner = sounding.find((other) => other !== note);
+    if (partner && !canPlayTogether(TWO_HAND_PRESETS.split, note.lane, partner.lane)) {
+      problems.push(
+        `needs one hand to pinch lanes ${partner.lane + 1} and ${note.lane + 1} ${at(note)}`,
+      );
+    }
   });
   return problems;
+}
+
+/** A hand pinches one finger at a time, so two notes at once need a hand each. */
+function canPlayTogether({ left, right }: HandLayout, a: Lane, b: Lane): boolean {
+  return (left.includes(a) && right.includes(b)) || (left.includes(b) && right.includes(a));
 }

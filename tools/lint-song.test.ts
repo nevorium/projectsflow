@@ -55,3 +55,10 @@ it('finds notes a hand cannot play', () => {
   write(SONG, '1000\n'.repeat(16));
   expect(lintSong(folder).join()).toContain('too soon');
 });
+
+it('wants notes at the same time to be split between the hands', () => {
+  write(SONG, '1100');
+  expect(lintSong(folder).join()).toContain('lanes 1 and 2');
+  write(SONG, '1010');
+  expect(lintSong(folder)).toEqual([]);
+});
