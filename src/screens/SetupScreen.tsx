@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { FingerLayoutEditor } from '../components/FingerLayoutEditor.tsx';
 import { HandView } from '../components/HandView.tsx';
+import { InputModePicker } from '../components/InputModePicker.tsx';
 import { Segmented } from '../components/Segmented.tsx';
 import { useHandCamera } from '../components/useHandCamera.ts';
-import { LANE_INFO, type Lane, laneOrder } from '../core/lanes.ts';
-import { HandInput } from '../input/handInput.ts';
+import { useHandInput } from '../components/useHandInput.ts';
+import { LANE_INFO, type Lane } from '../core/lanes.ts';
+import { type Controls, controlsFor } from '../input/controls.ts';
 import type { InputSource } from '../input/inputSource.ts';
 import { KeyboardInput } from '../input/keyboardInput.ts';
 import { useStore } from '../storage/persisted.ts';
@@ -13,14 +16,15 @@ import { Calibration } from './Calibration.tsx';
 export function SetupScreen({ onDone }: { onDone(): void }) {
   const settings = useStore(settingsStore);
   const { inputMode, mainHand, pinchDistance, approachTime, volume } = settings;
-  const usesHands = inputMode === 'hands';
+  const usesHands = inputMode !== 'keyboard';
   const { camera, videoRef, retry } = useHandCamera(usesHands);
   const tracker = camera.status === 'ready' ? camera.tracker : null;
 
-  const input = useMemo<InputSource | null>(() => {
-    if (!usesHands) return new KeyboardInput();
-    return tracker && new HandInput(tracker, pinchDistance);
-  }, [usesHands, tracker, pinchDistance]);
+  const { handInput, layout } = useHandInput(tracker, settings);
+  const input = useMemo(
+    () => (usesHands ? handInput : new KeyboardInput()),
+    [usesHands, handInput],
+  );
 
   return (
     <main className="setup">
@@ -32,24 +36,19 @@ export function SetupScreen({ onDone }: { onDone(): void }) {
       </header>
 
       <section>
-        <Segmented
-          label="Play with"
-          value={inputMode}
-          options={[
-            { value: 'hands', label: 'Hands' },
-            { value: 'keyboard', label: 'Keyboard' },
-          ]}
-          onChange={(mode) => settingsStore.update({ inputMode: mode })}
-        />
-        <Segmented
-          label="Main hand"
-          value={mainHand}
-          options={[
-            { value: 'right', label: 'Right' },
-            { value: 'left', label: 'Left' },
-          ]}
-          onChange={(hand) => settingsStore.update({ mainHand: hand })}
-        />
+        <InputModePicker />
+        {inputMode === 'oneHand' && (
+          <Segmented
+            label="Main hand"
+            value={mainHand}
+            options={[
+              { value: 'right', label: 'Right' },
+              { value: 'left', label: 'Left' },
+            ]}
+            onChange={(hand) => settingsStore.update({ mainHand: hand })}
+          />
+        )}
+        {usesHands && <FingerLayoutEditor />}
         {usesHands && (
           <Slider
             label="Pinch distance"
@@ -89,11 +88,13 @@ export function SetupScreen({ onDone }: { onDone(): void }) {
           <HandView
             camera={camera}
             videoRef={videoRef}
-            pinchDistance={pinchDistance}
+            input={handInput}
+            layout={layout}
+            showSides={inputMode === 'twoHands'}
             onRetry={retry}
           />
         )}
-        <LaneTester input={input} order={laneOrder(mainHand)} showKeys={!usesHands} />
+        <LaneTester input={input} controls={controlsFor(settings)} />
         <Calibration input={input} mode={inputMode} volume={volume} />
         {usesHands && (
           <p className="credits">Your video is processed on this device and never sent anywhere.</p>
@@ -105,11 +106,10 @@ export function SetupScreen({ onDone }: { onDone(): void }) {
 
 interface LaneTesterProps {
   input: InputSource | null;
-  order: readonly Lane[];
-  showKeys: boolean;
+  controls: Controls;
 }
 
-function LaneTester({ input, order, showKeys }: LaneTesterProps) {
+function LaneTester({ input, controls }: LaneTesterProps) {
   const [held, setHeld] = useState<ReadonlySet<Lane>>(new Set());
 
   useEffect(() => {
@@ -126,14 +126,16 @@ function LaneTester({ input, order, showKeys }: LaneTesterProps) {
 
   return (
     <ul className="lane-tester">
-      {order.map((lane) => (
+      {controls.order.map((lane) => (
         <li
           key={lane}
           data-held={held.has(lane)}
           style={{ '--lane': LANE_INFO[lane].color } as React.CSSProperties}
         >
-          {LANE_INFO[lane].finger}
-          {showKeys && ` (${LANE_INFO[lane].keyLabel})`}
+          {controls.labels[lane].map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+          {controls.labels[lane].length === 0 && 'Nothing'}
         </li>
       ))}
     </ul>

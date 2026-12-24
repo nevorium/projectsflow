@@ -25,7 +25,7 @@ export function Calibration({ input, mode, volume }: CalibrationProps) {
   const [running, setRunning] = useState(false);
   const [presses, setPresses] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
-  const action = mode === 'hands' ? 'Pinch' : 'Press any lane key';
+  const action = mode === 'keyboard' ? 'Press any lane key' : 'Pinch';
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: volume is fixed for one run
   useEffect(() => {
@@ -77,7 +77,7 @@ export function Calibration({ input, mode, volume }: CalibrationProps) {
         {running
           ? `Listen to four clicks, then ${action.toLowerCase()} on every click. Beats caught: ${presses}`
           : (message ??
-            `${action} along with a click so the game can cancel out your ${mode === 'hands' ? 'camera' : 'keyboard'} and speaker delay.`)}
+            `${action} along with a click so the game can cancel out your ${mode === 'keyboard' ? 'keyboard' : 'camera'} and speaker delay.`)}
       </p>
       <div className="actions">
         <button

@@ -2,7 +2,8 @@ import { type ReactNode, useId } from 'react';
 
 interface SegmentedProps<T extends string> {
   label: string;
-  value: T;
+  /** Null leaves every option unselected. */
+  value: T | null;
   options: readonly { value: T; label: string; detail?: ReactNode }[];
   onChange(value: T): void;
 }

@@ -5,12 +5,21 @@ you hit them by pinching your thumb against a finger in front of a webcam.
 
 ![The note track, with tiles arriving in four coloured lanes](docs/screenshot.png)
 
-| Lane      | Pinch thumb with | Keyboard |
-| --------- | ---------------- | -------- |
-| 1, yellow | Index            | `D`      |
-| 2, red    | Middle           | `F`      |
-| 3, green  | Ring             | `J`      |
-| 4, blue   | Pinky            | `K`      |
+Play with one hand, two hands or the keyboard:
+
+| Tile      | One hand | Two hands    | Keyboard |
+| --------- | -------- | ------------ | -------- |
+| 1, yellow | Index    | Left middle  | `D`      |
+| 2, red    | Middle   | Left index   | `F`      |
+| 3, green  | Ring     | Right index  | `J`      |
+| 4, blue   | Pinky    | Right middle | `K`      |
+
+The fingers can be changed in **Setup**. Two hands come with three layouts, and you can also pick a
+tile for every finger, or switch it off:
+
+- **Split:** two tiles per hand, as in the table. The hands never compete for a tile.
+- **Mirror:** both hands play all four tiles, and a finger hits the same tile on either hand.
+- **Parallel:** both hands play all four tiles, in the order the fingers appear on screen.
 
 Hand tracking runs on your own device. Video is never uploaded.
 

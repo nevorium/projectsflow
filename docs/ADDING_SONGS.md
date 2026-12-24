@@ -48,7 +48,8 @@ Put your audio in the folder and fill in `song.json`:
 
 ## 3. Write the chart
 
-A chart is plain text: four characters per row, one per finger, top to bottom in time.
+A chart is plain text: four characters per row, one per tile, top to bottom in time. The
+fingers below are for one hand; players can choose others.
 
 ```
 // index, middle, ring, pinky
@@ -80,7 +81,9 @@ dance-single) and paste the notes in. Mines, rolls and tempo changes are not sup
 
 ### What feels good on a hand
 
-- One hand can pinch one finger at a time. Notes at the same time need both hands; keep them for hard.
+- One hand can pinch one finger at a time. Notes at the same time need both hands, so keep them for
+  hard, and put one in the first two columns and one in the last two (`1010`, not `1100`). That way
+  they fit every two-hand layout. The same goes for a note during a hold.
 - Leave at least 0.45 s between notes on easy and normal, and about 0.25 s on hard.
 - Prefer neighbouring fingers. Fast repeats on one finger are hard for the camera to see.
 - Pinky is the hardest to reach and to track. Leave it out of easy.

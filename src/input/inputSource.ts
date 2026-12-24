@@ -1,6 +1,7 @@
 import type { Lane } from '../core/lanes.ts';
 
 export interface LaneEvent {
+  /** A lane can be pressed again while held, by another finger or hand. */
   type: 'press' | 'release';
   lane: Lane;
   /** When it physically happened, on the `performance.now()` timeline (ms). */

@@ -1,4 +1,4 @@
-import type { Lane } from '../core/lanes.ts';
+import type { Finger, Side } from '../core/handLayout.ts';
 
 /** Normalised to the image: 0-1 on both axes, origin top left, not mirrored. */
 export interface Point {
@@ -9,12 +9,18 @@ export interface Point {
 /** The 21 MediaPipe hand landmarks. */
 export type HandLandmarks = readonly Point[];
 
+export interface TrackedHand {
+  /** The model's guess of whose hand it is. Usually right, but it can flicker. */
+  side: Side;
+  landmarks: HandLandmarks;
+}
+
 export interface HandFrame {
   /** When the camera captured the frame, on the `performance.now()` timeline (ms). */
   at: number;
   /** Image width / height, needed to measure real distances from normalised points. */
   aspect: number;
-  hands: readonly HandLandmarks[];
+  hands: readonly TrackedHand[];
 }
 
 export const LANDMARK = {
@@ -25,7 +31,7 @@ export const LANDMARK = {
   pinkyKnuckle: 17,
 } as const;
 
-export const FINGERTIP: Record<Lane, number> = { 0: 8, 1: 12, 2: 16, 3: 20 };
+export const FINGERTIP: Record<Finger, number> = { 0: 8, 1: 12, 2: 16, 3: 20 };
 
 // biome-ignore format: one finger per line
 export const HAND_BONES: readonly (readonly [number, number])[] = [

@@ -1,7 +1,7 @@
 import { HandLandmarker } from '@mediapipe/tasks-vision';
 import wasmLoaderUrl from '@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js?url';
 import wasmBinaryUrl from '@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm?url';
-import type { HandLandmarks } from './landmarks.ts';
+import type { TrackedHand } from './landmarks.ts';
 import modelUrl from './models/hand_landmarker.task?url';
 
 export type Delegate = 'GPU' | 'CPU';
@@ -12,7 +12,7 @@ export type WorkerRequest =
 export type WorkerResponse =
   | { type: 'ready'; frameTime: number }
   | { type: 'failed'; message: string }
-  | { type: 'hands'; at: number; hands: HandLandmarks[] };
+  | { type: 'hands'; at: number; hands: TrackedHand[] };
 
 const MAX_HANDS = 2;
 
@@ -58,12 +58,17 @@ async function load(delegate: Delegate): Promise<number> {
   return Math.min(time(), time());
 }
 
-function detect(image: ImageBitmap, at: number): HandLandmarks[] {
+function detect(image: ImageBitmap, at: number): TrackedHand[] {
   try {
     // MediaPipe rejects timestamps that do not increase.
     lastTimestamp = Math.max(lastTimestamp + 1, Math.round(at));
     const result = landmarker?.detectForVideo(image, lastTimestamp);
-    return result?.landmarks.map((hand) => hand.map(({ x, y }) => ({ x, y }))) ?? [];
+    return (
+      result?.landmarks.map((landmarks, index) => ({
+        side: result.handedness[index]?.[0]?.categoryName === 'Left' ? 'left' : 'right',
+        landmarks: landmarks.map(({ x, y }) => ({ x, y })),
+      })) ?? []
+    );
   } finally {
     image.close();
   }

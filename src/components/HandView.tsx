@@ -1,26 +1,31 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import { LANE_INFO, LANES } from '../core/lanes.ts';
-import { pinchDistances } from '../input/pinchDetector.ts';
-import { FINGERTIP, HAND_BONES, type HandFrame, LANDMARK } from '../vision/landmarks.ts';
+import { FINGERS, type HandLayout } from '../core/handLayout.ts';
+import { LANE_INFO, type Lane } from '../core/lanes.ts';
+import type { HandInput, PlayingHands } from '../input/handInput.ts';
+import { FINGERTIP, HAND_BONES, LANDMARK } from '../vision/landmarks.ts';
 import type { HandCameraState } from './useHandCamera.ts';
 
 interface HandViewProps {
   camera: HandCameraState;
   videoRef: RefObject<HTMLVideoElement | null>;
-  pinchDistance: number;
+  input: HandInput | null;
+  layout: HandLayout;
+  /** Marks each hand L or R, so the player can see that they were told apart. */
+  showSides: boolean;
   onRetry(): void;
 }
 
-/** Mirrored camera picture with the tracked hand drawn on top. */
-export function HandView({ camera, videoRef, pinchDistance, onRetry }: HandViewProps) {
+/** Mirrored camera picture with the tracked hands on top, fingertips in the colour they hit. */
+export function HandView({ camera, videoRef, input, layout, showSides, onRetry }: HandViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => {
-    if (camera.status !== 'ready') return;
-    return camera.tracker.subscribe((frame) => {
-      if (canvasRef.current) drawHands(canvasRef.current, frame, pinchDistance);
-    });
-  }, [camera, pinchDistance]);
+  useEffect(
+    () =>
+      input?.watch((hands) => {
+        if (canvasRef.current) drawHands(canvasRef.current, hands, layout, showSides);
+      }),
+    [input, layout, showSides],
+  );
 
   return (
     <div className="hand-view">
@@ -39,15 +44,22 @@ export function HandView({ camera, videoRef, pinchDistance, onRetry }: HandViewP
   );
 }
 
-function drawHands(canvas: HTMLCanvasElement, frame: HandFrame, pinchDistance: number): void {
+const UNUSED_FINGER = '#8a8db0';
+
+function drawHands(
+  canvas: HTMLCanvasElement,
+  { hands, aspect }: PlayingHands,
+  layout: HandLayout,
+  showSides: boolean,
+): void {
   const context = canvas.getContext('2d');
   if (!context) return;
   canvas.width = 640;
-  canvas.height = Math.round(640 / frame.aspect);
+  canvas.height = Math.round(640 / aspect);
 
-  for (const hand of frame.hands) {
+  for (const { landmarks, side, heldLane } of hands) {
     const at = (index: number): [number, number] => {
-      const point = hand[index];
+      const point = landmarks[index];
       return [(point?.x ?? 0) * canvas.width, (point?.y ?? 0) * canvas.height];
     };
     context.lineWidth = 5;
@@ -66,10 +78,28 @@ function drawHands(canvas: HTMLCanvasElement, frame: HandFrame, pinchDistance: n
       context.arc(...at(index), radius, 0, Math.PI * 2);
       context.fill();
     };
-    dot(LANDMARK.thumbTip, 12, '#ffffff');
-    const distances = pinchDistances(hand, frame.aspect);
-    for (const lane of LANES) {
-      dot(FINGERTIP[lane], distances[lane] < pinchDistance ? 24 : 12, LANE_INFO[lane].color);
+    for (const finger of FINGERS) {
+      const lane = layout[side][finger];
+      dot(FINGERTIP[finger], lane === null ? 7 : 12, laneColor(lane));
+    }
+    dot(LANDMARK.thumbTip, heldLane === null ? 12 : 24, laneColor(heldLane, '#ffffff'));
+
+    if (showSides) {
+      dot(LANDMARK.wrist, 20, '#ffffff');
+      context.save();
+      context.translate(...at(LANDMARK.wrist));
+      // The canvas is mirrored together with the video; turn the letter back around.
+      context.scale(-1, 1);
+      context.fillStyle = '#14173f';
+      context.font = '700 26px sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(side === 'left' ? 'L' : 'R', 0, 2);
+      context.restore();
     }
   }
+}
+
+function laneColor(lane: Lane | null, fallback = UNUSED_FINGER): string {
+  return lane === null ? fallback : LANE_INFO[lane].color;
 }

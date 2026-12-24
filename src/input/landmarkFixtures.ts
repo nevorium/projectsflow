@@ -1,4 +1,5 @@
-import type { HandLandmarks } from '../vision/landmarks.ts';
+import type { Finger } from '../core/handLayout.ts';
+import { FINGERTIP, type HandLandmarks, LANDMARK } from '../vision/landmarks.ts';
 
 // Landmarks the real model returned for 16:9 webcam pictures of a hand.
 const points = (pairs: readonly (readonly [number, number])[]): HandLandmarks =>
@@ -53,3 +54,15 @@ export const INDEX_PINCH = points([
   [0.2866, 0.324],
   [0.2804, 0.2584],
 ]);
+
+/** The open hand with one fingertip moved towards the thumb. 0 is open, 1 is touching. */
+export function pinching(finger: Finger, amount: number, shift = 0): HandLandmarks {
+  const thumb = OPEN_HAND[LANDMARK.thumbTip] ?? { x: 0, y: 0 };
+  return OPEN_HAND.map((point, index) => {
+    const moved = index === FINGERTIP[finger] ? amount : 0;
+    return {
+      x: point.x + (thumb.x - point.x) * moved + shift,
+      y: point.y + (thumb.y - point.y) * moved,
+    };
+  });
+}

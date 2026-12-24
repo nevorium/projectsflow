@@ -1,23 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { Lane } from '../core/lanes.ts';
-import { FINGERTIP, type HandFrame, type HandLandmarks, LANDMARK } from '../vision/landmarks.ts';
-import { HandInput } from './handInput.ts';
-import { FIXTURE_ASPECT, INDEX_PINCH, OPEN_HAND } from './landmarkFixtures.ts';
+import { describe, expect, it } from 'vitest';
+import type { HandLandmarks } from '../vision/landmarks.ts';
+import { FIXTURE_ASPECT, INDEX_PINCH, OPEN_HAND, pinching } from './landmarkFixtures.ts';
 import { PinchDetector, pinchDistances } from './pinchDetector.ts';
 
 const PRESS_AT = 0.35;
-
-/** The open hand with one fingertip moved towards the thumb. 0 is open, 1 is touching. */
-function pinching(lane: Lane, amount: number, shift = 0): HandLandmarks {
-  const thumb = OPEN_HAND[LANDMARK.thumbTip] ?? { x: 0, y: 0 };
-  return OPEN_HAND.map((point, index) => {
-    const moved = index === FINGERTIP[lane] ? amount : 0;
-    return {
-      x: point.x + (thumb.x - point.x) * moved + shift,
-      y: point.y + (thumb.y - point.y) * moved,
-    };
-  });
-}
 
 describe('pinchDistances', () => {
   it('separates a real pinch from a real open hand', () => {
@@ -38,12 +24,12 @@ describe('PinchDetector', () => {
   const update = (detector: PinchDetector, hand: HandLandmarks, at: number) =>
     detector.update(hand, FIXTURE_ASPECT, at);
 
-  it.each([0, 1, 2, 3] as const)('reports a press and a release for lane %i', (lane) => {
+  it.each([0, 1, 2, 3] as const)('reports a press and a release for finger %i', (finger) => {
     const detector = new PinchDetector(PRESS_AT);
-    expect(update(detector, pinching(lane, 0), 0)).toEqual([]);
-    expect(update(detector, pinching(lane, 1), 33)).toMatchObject([{ type: 'press', lane }]);
-    expect(update(detector, pinching(lane, 1), 66)).toEqual([]);
-    expect(update(detector, pinching(lane, 0), 99)).toMatchObject([{ type: 'release', lane }]);
+    expect(update(detector, pinching(finger, 0), 0)).toEqual([]);
+    expect(update(detector, pinching(finger, 1), 33)).toMatchObject([{ type: 'press', finger }]);
+    expect(update(detector, pinching(finger, 1), 66)).toEqual([]);
+    expect(update(detector, pinching(finger, 0), 99)).toMatchObject([{ type: 'release', finger }]);
   });
 
   it('times the press between the two frames, not at the later one', () => {
@@ -67,51 +53,14 @@ describe('PinchDetector', () => {
     const detector = new PinchDetector(PRESS_AT);
     update(detector, pinching(1, 1), 0);
     expect(detector.lost(100)).toEqual([]);
-    expect(detector.lost(200)).toMatchObject([{ type: 'release', lane: 1 }]);
+    expect(detector.lost(200)).toMatchObject([{ type: 'release', finger: 1 }]);
   });
-});
 
-describe('HandInput', () => {
-  const input = () => new HandInput({ subscribe: () => () => {} }, PRESS_AT);
-  const frame = (at: number, ...hands: HandLandmarks[]) => ({ at, aspect: FIXTURE_ASPECT, hands });
-
-  it('lets either hand press, and swapped hand order does not matter', () => {
-    const hands = input();
-    hands.process(frame(0, pinching(0, 0), pinching(0, 0, -0.5)));
-    const events = hands.process(frame(33, pinching(2, 1, -0.5), pinching(0, 1)));
-    expect(events.map(({ type, lane }) => [type, lane])).toEqual([
-      ['press', 2],
-      ['press', 0],
+  it('ignores a finger that is switched off, even when it is the closest', () => {
+    const detector = new PinchDetector(PRESS_AT);
+    expect(detector.update(pinching(2, 1), FIXTURE_ASPECT, 0, [0, 1])).toEqual([]);
+    expect(detector.update(pinching(1, 1), FIXTURE_ASPECT, 33, [0, 1])).toMatchObject([
+      { type: 'press', finger: 1 },
     ]);
-    expect(hands.process(frame(66, pinching(0, 1), pinching(2, 1, -0.5)))).toEqual([]);
-  });
-
-  it('keeps a lane held until the last hand lets go', () => {
-    const hands = input();
-    hands.process(frame(0, pinching(0, 1), pinching(0, 1, -0.5)));
-    expect(hands.process(frame(33, pinching(0, 0), pinching(0, 1, -0.5)))).toEqual([]);
-    expect(hands.process(frame(66, pinching(0, 0), pinching(0, 0, -0.5)))).toMatchObject([
-      { type: 'release', lane: 0 },
-    ]);
-  });
-
-  it('tells every listener about the same press', () => {
-    let send: (hands: HandFrame) => void = () => {};
-    const hands = new HandInput(
-      {
-        subscribe: (listener) => {
-          send = listener;
-          return () => {};
-        },
-      },
-      PRESS_AT,
-    );
-    const first = vi.fn();
-    const second = vi.fn();
-    hands.listen(first);
-    hands.listen(second);
-    send(frame(0, pinching(0, 1)));
-    expect(first).toHaveBeenCalledOnce();
-    expect(second).toHaveBeenCalledOnce();
   });
 });
