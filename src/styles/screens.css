@@ -263,34 +263,101 @@
   }
 }
 
+.photo-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  font-family: var(--display);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.photo-countdown p {
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.photo-countdown span {
+  font-size: clamp(7rem, 20vw, 14rem);
+  color: var(--accent);
+  animation: pop 160ms ease-out;
+}
+
 /* Results */
 
 .results {
   display: grid;
-  grid-template-columns: auto minmax(0, 28rem);
+  grid-template-columns: auto minmax(0, 26rem);
   gap: clamp(1.5rem, 6vw, 5rem);
   align-items: center;
   place-content: center;
   min-height: 100dvh;
   padding: 1.5rem;
+  overflow-x: clip;
 }
 
+.score-card {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.score-card-frame {
+  width: min(calc((100dvh - 11rem) * 0.8), 32rem, 48vw);
+  aspect-ratio: 4 / 5;
+}
+
+.score-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0.5rem solid var(--text);
+  border-radius: var(--radius);
+  rotate: -2deg;
+  animation: land 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    rotate: -14deg;
+    scale: 1.35;
+    translate: 0 -12vh;
+  }
+}
+
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--text);
+  opacity: 0;
+  animation: flash 500ms ease-out;
+}
+
+@keyframes flash {
+  from {
+    opacity: 1;
+  }
+}
+
+.petal-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Only seen if the card cannot be drawn. */
 .grade {
   font-family: var(--display);
   font-size: clamp(9rem, 32vw, 24rem);
   line-height: 0.9;
   color: var(--accent);
-}
-
-.grade-A {
-  color: var(--ring);
-}
-.grade-B {
-  color: var(--pinky);
-}
-.grade-C,
-.grade-D {
-  color: var(--text-soft);
 }
 
 .results-body {
@@ -299,7 +366,7 @@
 }
 
 .results h1 {
-  font-size: 1.5rem;
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
 }
 
 .results-score {
@@ -359,6 +426,10 @@
 @media (max-width: 48rem) {
   .results {
     grid-template-columns: minmax(0, 28rem);
+  }
+
+  .score-card-frame {
+    width: min(100%, 24rem);
   }
 }
 
@@ -486,7 +557,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud {
+  .hud,
+  .photo-countdown span,
+  .score-card img,
+  .flash {
     animation: none;
   }
 }

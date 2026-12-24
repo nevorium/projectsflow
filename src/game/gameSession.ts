@@ -7,7 +7,7 @@ import type { InputSource, LaneEvent } from '../input/inputSource.ts';
 
 const LEAD_IN = 3;
 const RESUME_LEAD_IN = 2;
-/** Let the last chord ring before showing the results. */
+/** Lets the last chord ring, and gives the player time to pose for the photo. */
 const OUTRO = 3;
 
 interface GameSessionOptions {
@@ -32,12 +32,11 @@ export class GameSession {
   private finished = false;
 
   constructor(options: GameSessionOptions) {
-    const { notes, player, input } = options;
+    const { notes, input } = options;
     this.options = options;
     this.judge = new Judge(notes);
     this.score = new ScoreKeeper(notes);
-    const lastNoteEnd = Math.max(0, ...notes.map((note) => note.time + note.duration));
-    this.endsAt = Math.max(lastNoteEnd + 1, Math.min(player.duration, lastNoteEnd + OUTRO));
+    this.endsAt = Math.max(0, ...notes.map((note) => note.time + note.duration)) + OUTRO;
     this.stopInput = input?.listen(this.onInput) ?? (() => {});
   }
 
@@ -69,6 +68,13 @@ export class GameSession {
       this.options.onFinish(this.score);
     }
     return songTime;
+  }
+
+  /** Seconds until the song is over, once nothing is left to play. Null before that. */
+  outroLeft(songTime: number): number | null {
+    const left = this.endsAt - songTime;
+    // A hold that was missed is judged early, while its tail is still on the track.
+    return this.judge.finished && left <= OUTRO ? Math.max(0, left) : null;
   }
 
   dispose(): void {

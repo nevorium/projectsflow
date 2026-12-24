@@ -1,4 +1,5 @@
 import { LANE_INFO, LANES } from '../core/lanes.ts';
+import { KAWUNG_PETAL } from './kawungPetal.ts';
 
 /** The mark: a kawung batik flower, one petal per finger. */
 export function Kawung({ className }: { className?: string }) {
@@ -7,7 +8,7 @@ export function Kawung({ className }: { className?: string }) {
       {LANES.map((lane) => (
         <path
           key={lane}
-          d="M47 47C20 44 6 28 8 8c20-2 36 12 39 39Z"
+          d={KAWUNG_PETAL}
           fill={LANE_INFO[lane].color}
           transform={`rotate(${lane * 90} 50 50)`}
         />

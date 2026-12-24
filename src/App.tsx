@@ -18,7 +18,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'setup' }
   | { name: 'game'; demo: boolean }
-  | { name: 'results'; result: Result; isBest: boolean };
+  | { name: 'results'; result: Result; photo: HTMLCanvasElement | null; isBest: boolean };
 
 function select(song: Song, difficulty: Difficulty): Selection {
   const chart = song.charts.find((c) => c.difficulty === difficulty) ?? song.charts[0];
@@ -54,10 +54,10 @@ export function App() {
           selection={selection}
           demo={screen.demo}
           onExit={goHome}
-          onFinish={(result) => {
+          onFinish={(result, photo) => {
             if (screen.demo) return goHome();
             const key = scoreKey(selection.song.id, selection.chart.difficulty);
-            setScreen({ name: 'results', result, isBest: recordScore(key, result) });
+            setScreen({ name: 'results', result, photo, isBest: recordScore(key, result) });
           }}
         />
       );
@@ -66,6 +66,7 @@ export function App() {
         <ResultsScreen
           selection={selection}
           result={screen.result}
+          photo={screen.photo}
           isBest={screen.isBest}
           onReplay={() => setScreen({ name: 'game', demo: false })}
           onHome={goHome}

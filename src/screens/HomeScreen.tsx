@@ -4,7 +4,7 @@ import { Kawung } from '../components/Kawung.tsx';
 import { Segmented } from '../components/Segmented.tsx';
 import { LANE_INFO } from '../core/lanes.ts';
 import { controlsFor } from '../input/controls.ts';
-import type { Song } from '../songs/catalog.ts';
+import { DIFFICULTY_LABEL, type Song } from '../songs/catalog.ts';
 import type { Difficulty } from '../songs/songSchema.ts';
 import { bestScoreStore, scoreKey } from '../storage/bestScores.ts';
 import { useStore } from '../storage/persisted.ts';
@@ -18,12 +18,6 @@ interface HomeScreenProps {
   onPlay(demo: boolean): void;
   onSetup(): void;
 }
-
-const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  easy: 'Easy',
-  normal: 'Normal',
-  hard: 'Hard',
-};
 
 export function HomeScreen({ songs, selection, onSelect, onPlay, onSetup }: HomeScreenProps) {
   const settings = useStore(settingsStore);

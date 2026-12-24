@@ -59,6 +59,8 @@ time an event _arrives_, only the time it _happened_:
   and one label in `FingerLayoutEditor`.
 - **Lane colours and keys:** `core/lanes.ts`. The CSS copies of the colours are in
   `styles/base.css`.
+- **The card at the end of a song:** `components/drawScoreCard.ts` draws it on a canvas, so the picture
+  on screen is the file the player saves. Cheers and petal counts are in `ResultsScreen`.
 - **Another tracking model:** replace `handWorker.ts`. Anything that produces the points in
   `landmarks.ts` will do.
 

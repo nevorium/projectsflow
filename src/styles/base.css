@@ -79,8 +79,11 @@ input {
 }
 
 .button {
+  display: inline-block;
   padding: 0.625rem 1.125rem;
   font-weight: 700;
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
   background: var(--ground-raised);
   border: 2px solid var(--ground-line);

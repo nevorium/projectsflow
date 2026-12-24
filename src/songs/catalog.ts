@@ -1,6 +1,12 @@
 import { type Note, parseChart } from '../core/chart.ts';
 import type { Difficulty, SongData } from './songSchema.ts';
 
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  easy: 'Easy',
+  normal: 'Normal',
+  hard: 'Hard',
+};
+
 export interface Chart {
   difficulty: Difficulty;
   charter: string;

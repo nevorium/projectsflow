@@ -1,32 +1,67 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Selection } from '../App.tsx';
+import { getAudioContext } from '../audio/audioContext.ts';
+import { playFanfare } from '../audio/fanfare.ts';
+import { PetalBurst } from '../components/PetalBurst.tsx';
+import { ScoreCard } from '../components/ScoreCard.tsx';
 import type { Judgement } from '../core/judge.ts';
-import type { Result } from '../core/score.ts';
+import type { Grade, Result } from '../core/score.ts';
+import { DIFFICULTY_LABEL } from '../songs/catalog.ts';
 import { inputOffset, setInputOffset, settingsStore } from '../storage/settings.ts';
 
 interface ResultsScreenProps {
   selection: Selection;
   result: Result;
+  photo: HTMLCanvasElement | null;
   isBest: boolean;
   onReplay(): void;
   onHome(): void;
 }
 
+const CHEERS: Record<Grade, string> = {
+  S: 'Superstar!',
+  A: 'What a show!',
+  B: 'Nicely played!',
+  C: 'You made it!',
+  D: 'Good try!',
+};
+const PETALS: Record<Grade, number> = { S: 220, A: 160, B: 110, C: 70, D: 24 };
+
 const JUDGEMENTS: readonly Judgement[] = ['perfect', 'great', 'good', 'miss'];
 /** A smaller bias than this is not worth correcting. */
 const NOTICEABLE_BIAS = 0.02;
 
-export function ResultsScreen({ selection, result, isBest, onReplay, onHome }: ResultsScreenProps) {
+export function ResultsScreen({
+  selection: { song, chart },
+  result,
+  photo,
+  isBest,
+  onReplay,
+  onHome,
+}: ResultsScreenProps) {
+  const { grade, fullCombo, maxCombo } = result;
   const total = JUDGEMENTS.reduce((sum, judgement) => sum + result.counts[judgement], 0);
+
+  useEffect(() => playFanfare(getAudioContext(), grade, settingsStore.get().volume), [grade]);
 
   return (
     <main className="results">
-      <p className={`grade grade-${result.grade}`}>
-        <span className="visually-hidden">Grade </span>
-        {result.grade}
-      </p>
+      {photo && <div className="flash" />}
+      <PetalBurst count={fullCombo ? PETALS.S : PETALS[grade]} />
+      <ScoreCard
+        content={{
+          photo,
+          title: song.title,
+          difficulty: DIFFICULTY_LABEL[chart.difficulty],
+          result,
+        }}
+        fileName={`jepit-${song.id}-${chart.difficulty}-${grade}.jpg`}
+      />
       <div className="results-body">
-        <h1>{selection.song.title}</h1>
+        <h1>{fullCombo ? 'Full combo!' : CHEERS[grade]}</h1>
+        <p>
+          {song.title}, {DIFFICULTY_LABEL[chart.difficulty]}
+        </p>
         <p className="results-score">
           {result.score.toLocaleString()}
           {isBest && <strong>New best</strong>}
@@ -42,7 +77,9 @@ export function ResultsScreen({ selection, result, isBest, onReplay, onHome }: R
             </div>
           ))}
         </dl>
-        <p>{result.fullCombo ? 'Full combo!' : `Longest combo: ${result.maxCombo}`}</p>
+        <p>
+          {fullCombo ? 'Combo' : 'Longest combo'}: {maxCombo}
+        </p>
         <TimingTip meanDelta={result.meanDelta} />
         <div className="actions">
           <button type="button" className="button primary" onClick={onReplay}>
