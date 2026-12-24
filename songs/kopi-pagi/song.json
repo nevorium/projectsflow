@@ -1,0 +1,28 @@
+{
+  "title": "Kopi Pagi",
+  "artist": "Jepit contributors",
+  "bpm": 88,
+  "offset": 0,
+  "previewStart": 32.7,
+  "audio": "audio.mp3",
+  "license": "CC0-1.0",
+  "source": "tools/composer/songs/kopi-pagi.ts",
+  "attribution": "Original composition for this project.",
+  "charts": [
+    {
+      "difficulty": "easy",
+      "file": "easy.chart",
+      "charter": "Jepit contributors"
+    },
+    {
+      "difficulty": "normal",
+      "file": "normal.chart",
+      "charter": "Jepit contributors"
+    },
+    {
+      "difficulty": "hard",
+      "file": "hard.chart",
+      "charter": "Jepit contributors"
+    }
+  ]
+}

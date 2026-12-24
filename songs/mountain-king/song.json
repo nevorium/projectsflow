@@ -1,0 +1,28 @@
+{
+  "title": "In the Hall of the Mountain King",
+  "artist": "Edvard Grieg",
+  "bpm": 138,
+  "offset": 0,
+  "previewStart": 31.3,
+  "audio": "audio.mp3",
+  "license": "CC0-1.0",
+  "source": "tools/composer/songs/mountain-king.ts",
+  "attribution": "Composition by Edvard Grieg (1875), public domain. Chiptune arrangement and recording made for this project.",
+  "charts": [
+    {
+      "difficulty": "easy",
+      "file": "easy.chart",
+      "charter": "Jepit contributors"
+    },
+    {
+      "difficulty": "normal",
+      "file": "normal.chart",
+      "charter": "Jepit contributors"
+    },
+    {
+      "difficulty": "hard",
+      "file": "hard.chart",
+      "charter": "Jepit contributors"
+    }
+  ]
+}
